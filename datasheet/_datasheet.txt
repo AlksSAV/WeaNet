@@ -1,0 +1,730 @@
+﻿
+
+YGC-CSM
+MINI Ultrasonic Environmental Monitoring Instrument
+ User Manual V.03
+
+1635125280670
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+☞This manual introduces the product parameters and applications of the MINI Ultrasonic Environmental Monitoring Instrument series. Please read and understand it carefully before use.
+☞ This manual also explains the device's installation, connection methods, and operating procedures.
+☞This manual includes the communication protocol of the device.
+☞ Product upgrades and manual updates are subject to change without prior notice.
+SMS-64
+
+
+
+
+Products Description and Application                                                
+The MINI Ultrasonic Environmental Monitoring Instrument is a highly cost-effective miniature meteorological and environmental monitoring device developed by our company. It features low-power chips and circuit design, with a power consumption of only 0.2W for conventional 5 elements and 0.45W for 6 elements (including rainfall). This makes it particularly suitable for environments powered by solar energy or batteries, where power consumption requirements are strict. With its newly designed structure, the device is more compact, with a diameter of approximately 8 cm and a height of about 10 cm (for the conventional 5 elements).
+The MINI Ultrasonic Environmental Monitoring Instrument innovatively integrates six environmental monitoring elements—wind speed, wind direction, temperature, humidity, air pressure, and rainfall/light intensity/solar radiation (one of the three selectable)—into a compact structure. It outputs all six parameters to users at once through the 485 digital communication interface, enabling continuous 24-hour online monitoring in outdoor environments.
+This device is suitable for various fields, including agricultural meteorology, smart streetlights, scenic area environmental monitoring, and highway meteorological monitoring.
+
+Features                                                                  
+The monitoring elements can be freely selected based on actual needs: wind speed and direction, temperature and humidity, air pressure, rainfall/light intensity/solar radiation;
+Low cost, suitable for grid-based deployment;
+Low power consumption, only 0.2W, especially suitable for scenarios with high power consumption requirements;
+ Compact size, modular design, easy to integrate and flexibly deploy;
+Uses an efficient filtering algorithm with special compensation technology for rainy and foggy weather, ensuring data stability and consistency;
+ Each weather instrument is tested before leaving the factory to ensure that all environmental data comply with national standards;
+Wide environmental adaptability: the product design has undergone strict high and low temperature, waterproof, and salt spray tests. The ultrasonic probe can operate normally at a low temperature of -40°C without heating.
+
+
+
+
+
+
+
+48901354800603259455480060Product Picture                                                            
+
+1464945192405
+
+-20955167005
+
+
+
+
+
+
+
+
+
+
+2/5 Elements      2/5 Elements + Illuminance    2/5 Elements + Radiation    2/5 Elements + Rainfall
+
+
+
+Main Technical Parameters
+ |  Electrical Parameters
+ |  Mechanical Structure
+ | Operating Voltage
+ | DC9V-30V or 5V
+ | Material
+ | ABS engineering plastic
+ | Power Consumption
+ | 200mW (standard 5 elements with compass)
+ | Cable Connection
+ | Aviation connector, 3-meter sensor cable
+ | Output Signal
+ | RS485 signal
+ | Appearance Color
+ | Off-white
+ | Operating Humidity
+ | 0~100%RH
+ | Protection Level
+ | IP65
+ | Operating Temperature
+ | -40℃~+70℃
+ | Reference Weight
+ | 200g (5 elements)
+ | 
+
+
+
+
+
+
+
+
+Sensor Specifications                                                
+Configuration
+ | Environmental Element
+ | Range
+ | Accuracy
+ | Resolution
+ | Power Consumption
+ | Standard 2 Elements
+ | Wind Speed
+ | 0～45m/s
+ | Starting wind speed ≤0.8m/s，
+±(0.5+0.02V)m/s；
+ | 0.01m/s
+ | 0.12W
+ | 
+ | 
+Wind Direction
+
+
+ | 0～360
+ | ±3°
+ | 1°
+ | 
+ | Optional Elements
+ | □ Air Temperature
+ | -40～80℃
+ | ±0.3℃
+ | 0.1℃
+ | 1mW
+ | 
+ | Air Humidity
+ | 0～100%RH
+ | ±5%RH
+
+ | 0.1%RH
+ | 
+ | 
+ | Atmospheric Pressure
+ | 300～1100hPa
+ | ±0.5 hPa（25℃）
+ | 0.1 hPa
+ | 0.1mW
+ | 
+ | Electronic Compass
+ | 0～360
+ | ±5°
+ | 1°
+ | 10mW
+ | Optional Elements (Only 1 out of 3 can be selected)
+ | Rainfall (Drip Sensor)
+ | Measurement Range:0～4.00mm/min
+ | ±4% (Indoor static test, rain intensity 2mm/min)
+ | 0.03mm
+ | 0.24W
+ | 
+ | Illuminance
+ | 0～200000Lux
+ | ±4%
+ | 1 Lux
+ | 0.1mW
+
+ | 
+ | Radiation
+ | 0-1500 W/m2
+ | ±3%
+ | 1W/m2
+ | 400mW
+ | Total Power Consumption = Optional Sensor Power Consumption + Main Board Base Power Consumption
+ | Main Board Base Power Consumption
+ | 150mW
+ | 
+
+
+
+
+
+
+
+
+
+
+Mounting Dimensions                                                        
+Unit: millimeters (mm)
+
+2/5 Elements:                                  2/5 Elements + Illuminance:
+1009650292103983990107950
+
+
+
+
+
+
+
+
+
+
+                                                             
+
+
+2/5 Elements + Radiation:                                2/5 Elements + Rainfall:
+43059355016599631564135
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Notes:
+The north arrow indicates magnetic north, which is not completely aligned with geographic north. Therefore, when calibrating the sensor, the deviation (error) at the specific location must be taken into account.
+Deviation depends on location, with a maximum error potentially exceeding 15° (e.g., in northeastern regions). In regions such as eastern China, the deviation can be considered negligible (<3°). For more detailed information on this topic, you can refer to resources available online.
+The ultrasonic wind sensor is a precision instrument. Handle with care and avoid impacts or collisions.
+
+Wiring Diagram                                                                       
+The sensor outputs 485 signals and is equipped with a 4-pin aviation connector at the bottom. The pin definitions are as follows:
+1——Power Positive VCC (Red)
+2——Power NegativeGND (Green)
+3——485A+ (Black)
+4——485B- (Yellow)
+Note: Ensure the wiring is correct before powering on.
+
+
+Communication Protocol                                                                                
+All MODBUS commands in the MINI Ultrasonic Environmental Monitoring Instrument manual follow the MODBUS-RTU protocol format. The device is pre-configured at the factory. If you need to modify the protocol, refer to the relevant commands or seek assistance. Communication baud rate: 9600, data bits: 8, stop bits: 1, no parity check. The interval between two frames of data communication must be at least 500ms. The default address is 1, and the MODBUS-RTU communication format is as follows:
+
+Send
+ | Address
+ | Command
+ | Register Address
+ | Data
+ | CRC Check
+ | Byte Count
+ | 1 Byte
+ | 1 Byte
+ | 2 Bytes
+ | N Bytes
+ | 2 Bytes
+ |    (I) Register Address
+The MINI Ultrasonic Environmental Monitoring Instrument can integrate multiple meteorological elements, including wind speed, wind direction, air temperature, air humidity, illuminance, rainfall, atmospheric pressure, electronic compass, and total solar radiation. Each sensor has its own register address. 
+MODBUS register addresses correspond to channels as shown below:
+
+Register Address
+ | Channel
+ | Data Example/Description
+ | 0x0000
+ | Channel 1 (Digital Temperature)
+Signed Value（-40~100℃）
+ | 0x7FFF (invalid/unconnected), 
+resolution 0.1℃
+0x01 0x2C=30.0℃
+ | 0x0001
+ | Channel 2 (Digital Humidity) 
+Signed Value（0~100%RH）
+ | 0x7FFF (invalid/unconnected), 
+resolution 0.1%RH
+0x02 0x8D=65.3%RH
+ | 0x0002
+ | Channel 3 (Outdoor Illuminance) 
+Signed Value（0-20000）
+ | 00x7FFF (invalid/unconnected), 
+resolution 10 Lux
+0x01 0xF4=5000 Lux
+ | 0x0003
+ | Channel 4 (Indoor/Outdoor Illuminance) 
+Signed Value 0-9 lx
+ | 0x7FFF (invalid/unconnected), 
+resolution 1Lux
+0x00 0x09=9 Lux
+ | 0x0004
+ | Channel 5 (Indoor Illuminance) 
+Signed Value（0~6553）
+ | 0x7FFF (invalid/unconnected),
+ resolution 10 Lux
+0x0B 0xCD=30210 Lux
+ | 0x0006
+ | Channel 7 (Atmospheric Pressure) 
+Signed Value（300~1100hPa）
+ | 0x7FFF (invalid/unconnected), 
+resolution 0.1hPa
+0x25 0xF4=971.6 hPa
+ | 0x0007
+ | Channel 8 (Radiation) 
+Signed Value（0~1500W/m2）
+ | 0x7FFF (invalid/unconnected), 
+resolution 1W/m2
+0x02 0x1C=540 W/m2
+ | 0x0009
+ | Channel 10 (Rain Intensity) 
+Signed Value 0-4mm/min
+ | 0x7FFF (invalid/unconnected), 
+resolution 0.03 mm/min
+0x00 0x14 =0.20mm/min
+ | 0x000A
+ | Channel 11 (Cumulative Rainfall) 
+Signed Value（0~3000 mm）
+ | 0x7FFF (invalid/unconnected), 
+resolution 0.1mm
+0x00 0xCD=20.5 mm
+ | 0x000B
+ | Channel 12 (Wind Speed)
+Unsigned Value 0-45m/s
+ | 0x7FFF (invalid/unconnected), 
+resolution 0.01m/s
+0x00 0xF4=2.44m/s
+ | 0x000C
+ | Channel 13 (Actual Wind Direction)
+Actual Wind Direction = Ultrasonic Wind Direction + Compass 
+Signed Value 0-359°
+ | 0x7FFF (invalid/unconnected), 
+resolution 1°
+0x00 0x59=89°
+ | 0x000D
+ | Channel 14 (Ultrasonic Wind Direction) Signed Value 0-359°
+ | 0x7FFF (invalid/unconnected), 
+resolution 1°
+0x00 0x09=9°
+ | 0x000E
+ | Channel 15 (Compass) 
+Signed Value 0-359°
+ | 0x7FFF (invalid/unconnected), 
+resolution 1°
+0x00 0x50 =80 °
+ | 0x000F
+ | Channel 16 Undefined
+ | 
+ | 0x0010
+ | Channel 17 (Device Communication Baud Rate) 
+Signed Value（1/2/3/4/8/12/24）
+Supports baud rates of 4800、9600、14400、19200
+ | 0x00 0x02 
+Baud Rate =2*4800=9600
+ | 0x0014
+ | Channel 21 (Device Protocol) 0=YGSERVER
+1= MODBUS-RTU       2= YG
+ | 0x00 0x01 
+MODBUS-RTU
+ | 0x0020
+ | Channel 33 (Device Address) 
+Signed Value (1-254)
+ | 0x00 0x01 
+Device Address 1
+ | Note: Actual Wind Direction = Ultrasonic Wind Direction + Compass. If the compass is not selected, Actual Wind Direction = Ultrasonic Wind Direction. In this case, the values of Channel 13 and Channel 14 are identical.
+
+
+
+(II) Set Address, Baud Rate, and Modify Protocol
+Change the device address, for example: Change the address of any device to 1. Note: Ensure that there is only one device on the 485 bus when sending the command.
+Send
+ | 00
+ | 06
+ | 00
+ | 20
+ | 00
+ | 01
+ | 48
+ | 11
+ | Description
+ | Broadcast Address
+ | Write Command
+ | Register
+ | New Device Address
+ | CRC Check
+ | Response
+ | 00
+ | 06
+ | 00
+ | 20
+ | 00
+ | 01
+ | 48
+ | 11
+ | Description
+ | Broadcast Address
+ | (Return 0x86 = Failed)
+ | Register
+ | New Device Address
+ | CRC Check
+ | If the returned command is the same as the sent command, the configuration is successful. If 01 86 **** is returned, the configuration failed.
+Change the device baud rate, for example: Change the baud rate of the device with address 1 to 9600.
+Send
+ | 01
+ | 06
+ | 00
+ | 10
+ | 00
+ | 02
+ | 09
+ | CE
+ | Description
+ | Address
+ | Write Command
+ | Register
+ | New Device Baud Rate
+ | CRC Check
+ | Response
+ | 01
+ | 06
+ | 00
+ | 10
+ | 00
+ | 02
+ | 09
+ | CE
+ | Description
+ | Address
+ | (Return 0x86 = Failed)
+ | Register
+ | New Device Baud Rate
+ | CRC Check
+ | Baud rate = Data * 4800. If the returned data is 0x00 02, the baud rate is 4800 * 2 = 9600. Supported baud rates are 4800, 9600, 14400, and 19200. If 01 86 **** is returned, the configuration failed. If the returned command is the same as the sent command, the configuration is successful.
+
+(III) Rainfall Accumulation Setting
+Rainfall Accumulation Mode Setting
+Send
+ | 01
+ | 06
+ | 00
+ | F1
+ | 00
+ | 01
+ | 19
+ | F9
+ | Description
+ | Address
+ | Write Command
+ | Starting AddressRegister
+ | Accumulation Mode
+01 Manual
+02 Automatic
+ | CRC Check
+ | Response
+ | 01
+ | 06
+ | 00
+ | F1
+ | 00
+ | 01
+ | 19
+ | F9
+ | Description
+ | Address
+ | (Return 0x86 = Failed)
+ | Register
+ | Accumulation Mode
+ | CRC Check
+ | If 01 86 **** is returned, the rainfall mode configuration failed.
+
+The sensor clears the rainfall accumulation value after receiving the mode setting command.
+There are two rainfall accumulation modes: manual mode and automatic mode.
+In manual mode, the rainfall accumulation continuously adds up until a rainfall accumulation reset command is received, clearing the accumulated value.
+In automatic mode, the rainfall accumulation continuously adds up for 24 hours (with a tipping bucket rainfall sensor clock error of 2%) before resetting.
+
+Rainfall Accumulation Reset in Manual Mode
+Send
+ | 01
+ | 06
+ | 00
+ | F2
+ | 00
+ | 00
+ | 28
+ | 39
+ | Description
+ | Address
+ | Write Command
+ | Register
+ | Rainfall Accumulation Reset
+01 Manual
+02 Automatic
+ | CRC Check
+ | Response
+ | 01
+ | 06
+ | 00
+ | F2
+ | 00
+ | 00
+ | 28
+ | 39
+ | Description
+ | Address
+ | (Return 0x86 = Failed)
+ | Register
+ | Reset
+ | CRC Check
+ | After receiving the command, the rainfall accumulation value is cleared. If 01 86 **** is returned, the rainfall accumulation reset failed to execute successfully.
+
+(IV) Retrieve Sensor Values
+The MINI ultrasonic environmental monitoring instrument can integrate various sensors. Real-time values of each sensor can be obtained by reading the values of Modbus register addresses. One or more register values can be read at a time. For example, send 01 03 00 00 00 01 84 0A to read the temperature value of the digital temperature sensor only.
+For example, send 01 03 00 00 00 02 C4 0B to read 2 registers (registers 0-1), including the values of the digital temperature and digital humidity sensors.
+Conversion of Sensor Negative Values (Binary Inversion and Add 1): For example, if the hexadecimal encoding of temperature is FF 3D, the binary equivalent is 11111111 00111101. Since the first bit of the binary value is 1, the value is negative. If the first bit is 0, the value is positive. The specific conversion steps are as follows:
+  (1) Replace the first bit of the binary value with 0 to get: 01111111 00111101.
+  (2) Invert the last 15 bits to get: 00000000 11000010.
+  (3) Add 1 to get: 00000000 11000011.
+According to the positive value representation, the decimal value is 195. Since it is a negative value, the result is -195. With one decimal place for temperature, divide the result by 10. The final result is -19.5. Therefore: FF 3D → -19.5℃. 
+The following are command descriptions for commonly used sensors. The device address for all sensors is 1 by default, and all commands use the MODBUS-RTU format.
+（1）Read 2 Parameters (Wind Speed and Wind Direction Sensor)
+To read wind speed, read the data from register 0x0B. Two elements require reading 2 registers. The reading format for sensor device address 1 is as follows:
+
+
+
+Send
+ | 01
+ | 03
+ | 00
+ | 0B
+ | 00
+ | 02
+ | B5
+ | C9
+ | Description
+ | Address
+ | Read Command
+ | Wind Speed Starting Address
+ | Number of Registers to Read
+ | CRC Check
+ | Response
+ | 01
+ | 03
+ | 04
+ | 00
+ | 2C
+ | 01
+ | 08
+ | 3B
+ | AC
+ | Description
+ | Address
+ | Read Command
+ | Data Length
+ | Wind Speed
+ | Actual Wind Direction
+ | CRC Check
+ |     The sensor returns data 0x002C, which converts to decimal 44. The returned wind speed is 0.44 m/s. The returned actual wind direction is 0x0108, which converts to decimal 264. The returned wind direction is 264°.
+
+（2）Read 5 Parameters (Wind Speed, Wind Direction, Temperature, Humidity, and Air Pressure)
+The starting register address for temperature is 0x0000, and the starting register address for actual wind direction is 0x000C. To read the 5 elements (temperature, humidity, pressure, wind speed, and wind direction) in one operation, 13 registers need to be read. The reading format is as follows:
+Send
+ | 01
+ | 03
+ | 00
+ | 00
+ | 00
+ | 0D
+ | 84
+ | 0F
+ | Description
+ | Address
+ | Read Command
+ | Starting Address
+ | Number of Registers to Read
+ | CRC Check
+ | Response
+ | 01
+ | 03
+ | 1A
+ | 01
+ | 12
+ | 00
+ | F9
+ | 07
+ | FF
+ | 07
+ | FF
+ | 07
+ | FF
+ | Description
+ | Address
+ | Read Command
+ | Data Length
+ | Temperature
+ | Humidity
+ | Outdoor Illumination
+ | Illumination Units
+ | Indoor Illumination
+ | Response
+ | 07
+ | FF
+ | 26
+ | F3
+ | 07
+ | FF
+ | 07
+ | FF
+ | 07
+ | FF
+ | 07
+ | FF
+ | 01
+ | 08
+ | 00
+ | F5
+ | BF
+ | E3
+ | 
+ | Description
+ | Reserved
+ | Air Pressure
+ | Radiation
+ | Reserved
+ | Rain Intensity
+ | Rainfall Accumulation
+ | Wind Speed
+ | Actual Wind Direction
+ | CRC Check
+ | In the returned sensor data:
+Temperature: 0x0112 = 274 = 27.4℃
+Humidity: 0x00F9 = 249 = 24.9%RH
+Air Pressure: 0x26F3 = 9971 = 997.1 hPa
+Wind Speed: 0x0108 = 264 = 2.64 m/s
+Wind Direction: 0x00F5 = 245 = 245°
+Illumination, rainfall, radiation, etc., show values of 0x07FF because the sensors are not connected.
+
+（3）、Read Rainfall Sensor Data Only
+The following commands are instructions for reading rainfall data.
+Send
+ | 01
+ | 03
+ | 00
+ | 09
+ | 00
+ | 02
+ | 14
+ | 09
+ | Description
+ | Address
+ | Read Command
+ | Starting Address
+ | Number of Points to Read
+ | CRC Check
+ | Response
+ | 01
+ | 03
+ | 04
+ | 00
+78
+ | 14
+AB
+ | 00
+ | CD
+ | 7B
+ | A2
+ | Description
+ | Address
+ | Read Command
+ | Data Length
+ | Rain Intensity
+Longitude-Seconds
+ | Rainfall Accumulation
+ | CRC Check
+ | The sensor returns two sets of data from registers 0x09 and 0x0A. The returned data 0x0014 converts to decimal 20, representing a rainfall intensity of 0.20 mm/min. The returned rainfall accumulation 0x00CD converts to decimal 205, representing a total rainfall of 20.5 mm.
+Refer to Section (III) Rainfall Accumulation Setting for rainfall accumulation data. Configure the accumulation method and obtain values based on specific requirements.
+
+(IV) Modbus CRC Checksum Steps               
+1. Preset a 16-bit register to hexadecimal FFFF, referred to as the CRC register.
+2. XOR the first 8-bit data with the low byte of the CRC register and store the result in the CRC register.
+3. Shift the contents of the register one bit to the right (toward the low bit), fill the highest bit with 0, and check the lowest bit.
+4 If the lowest bit is 0: Repeat step 3 (shift again). If the lowest bit is 1: XOR the CRC register with the polynomial A001 (1010 0000 0000 0001).
+5. Repeat steps 3 and 4 until 8 shifts are completed, so the entire 8-bit data has been processed.
+6. Repeat steps 2 to 5 for the next 8-bit data.
+7. The final value in the CRC register is the CRC code (the resulting CRC code is low byte first, high byte last).
+
+Precautions                                                               
+1. Check whether the packaging is intact and verify that the product model matches the selected one.
+2. Do not connect wiring while powered on. Power on only after confirming the wiring is correct.
+3. The sensor is a precision device. Do not disassemble it or allow sharp objects or corrosive liquids to come into contact with its surface to avoid damage.
+4. Ensure that the installation environment prevents the sensor from being interfered with by other running devices that may not fully comply with general standards, such as radio/radar transmission devices, ship engines, and other engines.
+5. Do not install on the same plane as any radar scanning device, and maintain a distance of at least 2 meters.
+6. Avoid disturbances caused by surrounding structures, such as trees, utility poles, and tall buildings, as they may affect product accuracy.
+7. Keep the calibration certificate and qualification certificate. Return them along with the product for repairs.
+
+
+
+
+Troubleshooting                                                            
+1. When RS485 output displays incorrect values, this could be due to wiring issues or communication port faults, causing the device to fail to retrieve data correctly. Check whether the wiring is correct and secure, whether the port is occupied, and whether the port settings are correct.
+2. If the above reasons do not apply, please contact the manufacturer.
+
+Warranty                                      
+Warranty Commitment: From the date of delivery, the product warranty period is 12 months (excluding problems caused by failure to follow technical requirements or other human actions).
+After-Sales Commitment: Users can consult technical issues by phone and obtain clear solutions. If the problem is due to product quality, the product can be returned for repair or replacement.
+
+Selection Table                                                                                     
+
+Model
+ | Power Supply
+ | Signal Output
+ | Description
+ | YGC-CSM
+ | KV-
+ | 
+ | 9-30V power supply
+ | 
+ | 5V-
+ | 
+ | 5V power supply
+ | 
+ | 
+ | W2
+ | RS485
+ | Example: YGC-CSM-KV-W2
+Indicates: MINI ultrasonic environmental monitoring instrument, 9-30V power supply, RS485 output.
+ | 
+
+
+
+
+
+
+
+
+
+感谢您使用本公司产品，本公司作为智能物联网监测仪器专业品牌，深受世界各地不同行业用户的信赖和喜爱。
+请务必在阅读并理解说明书的基础上正确使用本产品。错误的安装和使用可能引起火灾，触电等危险。因产品改进，规格及式样的变更在未经通知的情况下可能更改，敬请谅解。
+

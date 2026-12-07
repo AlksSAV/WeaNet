@@ -1,0 +1,22 @@
+# PlatformIO
+.pio/
+.pioenvs
+.piolibdeps
+CMakeListsPrivate.txt
+cmake-build-*/
+
+# Чужие бинарники прошивок (MicroPython из заводского демо Waveshare)
+*.uf2
+
+# Arduino IDE build artifacts
+build/
+
+# Временные файлы Office
+~$*
+
+# Python
+__pycache__/
+*.pyc
+
+# Логи
+*.log
