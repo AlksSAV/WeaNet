@@ -21,16 +21,24 @@
          - σ скорости и σ направления — выборочные.
     3. Направление обновляется только при V >= DIR_MIN_SPEED;
        при штиле удерживается последнее валидное.
-    4. Каждые 10 секунд — отправка строки JSON на хаб по TCP.
-    5. Дисплей: текущие значения + статус соединения, обновление 2 Гц.
+    4. При пропадании ответа датчика на дисплее удерживаются последние
+       валидные скорость и направление; нижняя строка показывает
+       «NO SENSOR» и счётчики ошибок.
+    5. Каждые 10 секунд — отправка строки JSON на хаб по TCP, включая
+       достаточные статистики и счётчики ошибок Modbus (tout, crc).
+    6. Дисплей: текущие значения + статус соединения, обновление 2 Гц.
 
   Фильтры:
     - 0x7FFF в регистрах = «нет данных» → отсчёт пропускается.
     - Приём Modbus-кадра по точной длине + межсимвольный таймаут.
     - Повторы запроса при ошибке (до 3 попыток).
 
-  Протокол на хаб (одна строка, '\n'):
-    {"id":"wind-01","v":2.25,"dir":21,"gust":3.40,"t":12345}
+  Протокол на хаб (одна строка, '\n'), включая достаточные статистики
+  (sv, sv2, ssin, scos) для точной переагрегации на хабе и счётчики
+  ошибок Modbus (tout, crc):
+    {"id":"wind-01","v":2.25,"dir":21,"sd":0.41,"gust":3.40,
+     "sv":22.50,"sv2":58.10,"ssin":3.21,"scos":-8.75,"tout":0,"crc":0,
+     "t":12345}
 */
 
 #include <Arduino.h>
@@ -117,7 +125,13 @@ static float curSpeed = 0.0f;       // м/с
 static float curDirection = 0.0f;   // °
 static float lastValidDirection = 0.0f;
 static bool haveValidDirection = false;
+static float lastValidSpeed = 0.0f;  // последняя достоверная скорость
+static bool haveValidSpeed = false;
 static bool sensorOk = false;
+
+// Счётчики ошибок Modbus за период (сбрасываются вместе с телеметрией)
+static uint32_t errTimeouts = 0;   // нет ответа / недобор байт
+static uint32_t errCrc = 0;        // CRC fail / битый кадр
 
 // Статистика за период
 struct Stats {
@@ -332,16 +346,16 @@ static bool readWind(uint16_t &speedRaw, uint16_t &dirRaw) {
 
     // Заголовок: адрес, функция, число байт
     uint8_t hdr[3];
-    if (readExact(hdr, 3, MODBUS_TIMEOUT_MS) != 3) continue;
-    if (hdr[0] != DEV_ADDR || hdr[1] != 0x03) continue;
+    if (readExact(hdr, 3, MODBUS_TIMEOUT_MS) != 3) { errTimeouts++; continue; }
+    if (hdr[0] != DEV_ADDR || hdr[1] != 0x03) { errCrc++; continue; }
 
     uint8_t bc = hdr[2];
-    if (bc != REG_WIND_COUNT * 2) continue;
+    if (bc != REG_WIND_COUNT * 2) { errCrc++; continue; }
 
     // Данные + CRC
     uint8_t body[8];
     int need = bc + 2;
-    if (readExact(body, need, MODBUS_TIMEOUT_MS) != need) continue;
+    if (readExact(body, need, MODBUS_TIMEOUT_MS) != need) { errTimeouts++; continue; }
 
     uint8_t frame[16];
     frame[0] = hdr[0];
@@ -351,7 +365,7 @@ static bool readWind(uint16_t &speedRaw, uint16_t &dirRaw) {
 
     uint16_t crcCalc = crc16(frame, (size_t)(3 + bc));
     uint16_t crcRecv = (uint16_t)(body[bc] | (body[bc + 1] << 8));
-    if (crcCalc != crcRecv) continue;
+    if (crcCalc != crcRecv) { errCrc++; continue; }
 
     speedRaw = (uint16_t)((body[0] << 8) | body[1]);
     dirRaw = (uint16_t)((body[2] << 8) | body[3]);
@@ -462,11 +476,13 @@ static void drawDisplay() {
 
   display.drawLine(0, 8, 127, 8, SSD1306_WHITE);
 
-  // Скорость (формат без %f — newlib-nano может не поддерживать float)
+  // Скорость (формат без %f — newlib-nano может не поддерживать float).
+  // При пропадании датчика удерживаем последнюю валидную скорость.
   display.setTextSize(2);
   display.setCursor(0, 10);
-  if (sensorOk) {
-    int v10 = (int)(curSpeed * 10.0f + 0.5f);
+  float shownSpeed = sensorOk ? curSpeed : lastValidSpeed;
+  if (haveValidSpeed) {
+    int v10 = (int)(shownSpeed * 10.0f + 0.5f);
     display.printf("%d.%d", v10 / 10, v10 % 10);
   } else {
     display.print(" -- ");
@@ -475,10 +491,10 @@ static void drawDisplay() {
   display.setCursor(78, 18);
   display.print("m/s");
 
-  // Направление
+  // Направление (удерживается при штиле и при пропадании датчика)
   display.setTextSize(2);
   display.setCursor(0, 28);
-  if (sensorOk && haveValidDirection) {
+  if (haveValidDirection) {
     display.printf("%d", (int)(curDirection + 0.5f));
   } else {
     display.print(" --");
@@ -493,13 +509,19 @@ static void drawDisplay() {
   display.setCursor(0, 46);
   display.printf("gust %d.%d  B:%u", g10 / 10, g10 % 10, (unsigned)bft);
 
-  // min..max за период + доля штилей
-  int mn10 = stats.minSpeed > 900.0f ? 0 : (int)(stats.minSpeed * 10.0f + 0.5f);
-  int mx10 = (int)(stats.maxSpeed * 10.0f + 0.5f);
-  int calm = (int)(stats.calmPercent() + 0.5f);
+  // Нижняя строка: min..max + calm, либо счётчики ошибок при потере датчика
   display.setCursor(0, 55);
-  display.printf("%d.%d-%d.%d calm:%d%%",
-                 mn10 / 10, mn10 % 10, mx10 / 10, mx10 % 10, calm);
+  if (sensorOk) {
+    int mn10 = stats.minSpeed > 900.0f ? 0 : (int)(stats.minSpeed * 10.0f + 0.5f);
+    int mx10 = (int)(stats.maxSpeed * 10.0f + 0.5f);
+    int calm = (int)(stats.calmPercent() + 0.5f);
+    display.printf("%d.%d-%d.%d calm:%d%%",
+                   mn10 / 10, mn10 % 10, mx10 / 10, mx10 % 10, calm);
+  } else {
+    // Датчик не отвечает: показываем счётчики ошибок (таймауты/CRC)
+    display.printf("NO SENSOR %lu/%lu",
+                   (unsigned long)errTimeouts, (unsigned long)errCrc);
+  }
 
   display.display();
 }
@@ -520,14 +542,17 @@ static void sendTelemetry() {
   float calmPct = stats.calmPercent();
   uint8_t bft = beaufortClass(mean);
 
-  char line[256];
+  char line[512];
   int n = snprintf(line, sizeof(line),
-                   "{\"id\":\"%s\",\"v\":%.2f,\"dir\":%.0f,\"gust\":%.2f,"
-                   "\"min\":%.2f,\"max\":%.2f,\"gdir\":%.0f,\"gf\":%.2f,"
-                   "\"calm\":%.0f,\"bft\":%u,\"sig\":%.1f,\"n\":%lu,\"t\":%lu}\n",
+                   "{\"id\":\"%s\",\"type\":\"wind\",\"v\":%.2f,\"dir\":%.0f,\"sd\":%.2f,"
+                   "\"gust\":%.2f,\"min\":%.2f,\"max\":%.2f,\"gdir\":%.0f,"
+                   "\"gf\":%.2f,\"calm\":%.0f,\"bft\":%u,\"sig\":%.1f,"
+                   "\"sv\":%.2f,\"sv2\":%.2f,\"ssin\":%.6f,\"scos\":%.6f,"
+                   "\"tout\":%lu,\"crc\":%lu,\"n\":%lu,\"t\":%lu}\n",
                    NODE_ID,
                    mean,
                    dirAvg,
+                   stats.stdDevSpeed(),
                    stats.gust,
                    mn,
                    stats.maxSpeed,
@@ -536,6 +561,12 @@ static void sendTelemetry() {
                    calmPct,
                    (unsigned)bft,
                    dirSigma,
+                   stats.sumSpeed,
+                   stats.sumSpeed2,
+                   stats.sumSin,
+                   stats.sumCos,
+                   (unsigned long)errTimeouts,
+                   (unsigned long)errCrc,
                    (unsigned long)stats.samples,
                    (unsigned long)(millis() / 1000));
 
@@ -545,6 +576,8 @@ static void sendTelemetry() {
   }
 
   stats.reset();
+  errTimeouts = 0;
+  errCrc = 0;
 }
 
 // ======================= SETUP / LOOP =======================
@@ -601,6 +634,8 @@ void loop() {
       } else {
         float speed = speedRaw * 0.01f;
         curSpeed = speed;
+        lastValidSpeed = speed;
+        haveValidSpeed = true;
 
         bool dirValid = (dirRaw != NO_DATA) && (speed >= DIR_MIN_SPEED);
         if (dirValid) {
@@ -619,12 +654,18 @@ void loop() {
   }
 
   // ---- Отправка на хаб раз в 10 с ----
+  // Отправляем и при нуле отсчётов, если были ошибки связи с датчиком:
+  // хаб должен видеть проблемы, а не тишину.
   if (now - lastSend >= SEND_INTERVAL_MS) {
     lastSend = now;
-    if (ethConfigured && ethConnected() && stats.samples > 0) {
+    bool hasData = stats.samples > 0;
+    bool hasErrors = errTimeouts > 0 || errCrc > 0;
+    if (ethConfigured && ethConnected() && (hasData || hasErrors)) {
       sendTelemetry();
     } else {
       stats.reset();
+      errTimeouts = 0;
+      errCrc = 0;
     }
   }
 
@@ -639,12 +680,13 @@ void loop() {
     lastReport = now;
     float mn = stats.minSpeed > 900.0f ? 0.0f : stats.minSpeed;
     Serial.printf("[node] V=%.2f dir=%.0f gust=%.2f(g%.0f) min=%.2f max=%.2f "
-                  "gf=%.2f calm=%d%% B%u n=%lu sensor=%s tcp=%s\n",
+                  "gf=%.2f calm=%d%% B%u n=%lu err=%lu/%lu sensor=%s tcp=%s\n",
                   curSpeed, curDirection, stats.gust, stats.gustDirection,
                   mn, stats.maxSpeed, stats.gustFactor(),
                   (int)(stats.calmPercent() + 0.5f),
                   (unsigned)beaufortClass(stats.avgSpeed()),
                   (unsigned long)stats.samples,
+                  (unsigned long)errTimeouts, (unsigned long)errCrc,
                   sensorOk ? "OK" : "no",
                   ethConnected() ? "up" : "down");
   }

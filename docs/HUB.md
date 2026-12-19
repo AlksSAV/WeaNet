@@ -60,24 +60,38 @@
 | Зрелость | стандарт де-факто в промышленном IoT/мониторинге |
 | SQL | любой BI-инструмент подключается без адаптеров |
 
-**Схема (набросок):**
+**Схема — реализована (`db/schema.sql`, этап C2):**
 
 ```sql
--- Узлы
-nodes(id text primary key, type text, ip inet, first_seen timestamptz,
-      last_seen timestamptz, online boolean);
+-- Реестр узлов
+weanet.nodes(node_id text primary key, type text, ip inet,
+             first_seen timestamptz, last_seen timestamptz,
+             messages bigint, online boolean, last_payload jsonb);
 
--- Сырые 10-секундные агрегаты (гипертаблица)
-measurements(time timestamptz not null, node_id text not null,
-             type text not null, payload jsonb);
--- индексы: (node_id, time desc), GIN по payload при необходимости
+-- Сырые 10-секундные агрегаты (гипертаблица, chunk = 1 сутки)
+weanet.measurements(time timestamptz, node_id text, type text, ip inet,
+                    v, dir, sd, sig, gust, gdir, vmin, vmax, gf, calm, bft,
+                    sv, sv2, ssin, scos, dir_samples,
+                    tc, rh, p, tmin, tmax, pmin, pmax, st, srh, sp,
+                    n, tout, crc, uptime, payload jsonb,
+                    primary key (node_id, time));
 
--- Continuous aggregates: 10 мин, 1 час, 1 сутки
--- + отдельные витрины для розы ветров и квантилей
+-- Continuous aggregates: 10 мин / 1 час / 1 сутки
+weanet.wind_10min, thp_10min, wind_hour, thp_hour, wind_day, thp_day;
+-- Витрина «сейчас»
+weanet.node_latest;
 ```
 
-`jsonb` для payload — гибко под новые типы датчиков; часто используемые
-поля можно вынести в колонки, если понадобится скорость.
+Ключевые поля вынесены в typed-колонки (continuous aggregate не умеет
+агрегировать `jsonb`), полный исходный payload сохранён рядом. Витрины
+складывают достаточные статистики (`sv`, `sv2`, `ssin`, `scos`, `st`,
+`srh`, `sp`, `n`) — точность не теряется при переагрегации на любом
+уровне. Политики: сжатие через 1 час (`segmentby = node_id, type`),
+хранение сырых данных 90 дней, refresh витрин по расписанию.
+
+Запись — `hub/storage.py::PostgresSink` (фоновый поток, батчи, upsert
+узлов, пометка offline). Установка, тюнинг (`deploy/postgresql-weanet.conf`),
+бэкап (`deploy/weanet-backup.*`) и восстановление — `db/README.md`.
 
 **Альтернативы, которые рассматривались:**
 

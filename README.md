@@ -61,6 +61,21 @@ WeaNet/
 ├── datasheet/
 │   ├── SMS-64 ... V.03.docx   заводской даташит (EN)
 │   └── _datasheet.txt         извлечённый текст даташита (для поиска)
+├── hub/                   Python-хаб: TCP-сервер (C1), хранилище PostgreSQL/TimescaleDB (C2)
+│   ├── protocol.py        разбор и валидация line-based JSON
+│   ├── registry.py        реестр узлов, детект offline
+│   ├── server.py          asyncio TCP-сервер :5000
+│   ├── storage.py         PostgresSink, apply_schema
+│   └── __main__.py        CLI: `python -m hub`
+├── db/
+│   ├── schema.sql         схема TimescaleDB: гипертаблица, витрины, политики
+│   └── README.md          установка на Pi, тюнинг, бэкап, восстановление
+├── deploy/
+│   ├── postgresql-weanet.conf   тюнинг PostgreSQL под Pi 4 (2 ГБ)
+│   ├── weanet-backup.sh         pg_dump + ротация
+│   └── weanet-backup.service/.timer   бэкап по расписанию
+├── tests/                 pytest: протокол, реестр, сервер, хранилище (47 тестов)
+├── pyproject.toml         пакет weanet-hub (extra: postgres)
 ├── firmware/
 │   ├── read-all/          PlatformIO (ESP32-C3): опрос всех регистров
 │   ├── rp2040-eth/        PlatformIO (RP2040-ETH): опрос регистров датчика
@@ -122,6 +137,16 @@ pio run
 
 Прошивка — копированием UF2 на диск `RPI-RP2` (см. `docs/HARDWARE.md`).
 
+### Хаб (Python)
+
+```bash
+python -m hub --jsonl data/raw.jsonl                    # C1: приём в JSONL-файл
+python -m hub --pg-dsn "postgresql://weanet:пароль@localhost/weanet"  # C2: PostgreSQL
+python -m hub --pg-dsn "..." --pg-apply-schema          # применить db/schema.sql и запустить
+```
+
+Установка PostgreSQL + TimescaleDB на Pi, тюнинг и бэкап — `db/README.md`.
+
 ## Проекты прошивок
 
 | Проект | Назначение | Статус |
@@ -155,9 +180,12 @@ pio run
   статистика (min/max, направление порыва, gust factor, calm %, Бофорт),
   OLED-дисплей, RTC DS3231, CH9120 в режиме TCP Client → хаб.
   На железе не проверена: нет датчика, RS-485-модуля, дисплея и RTC.
-- **Хаб (Raspberry Pi 4, 2 ГБ)** — платформа и стек выбраны
-  (`docs/HUB.md`): PostgreSQL + TimescaleDB, FastAPI, React + uPlot,
-  HDMI-киоск (Chromium). ПО не начато.
+- **Хаб (Raspberry Pi 4, 2 ГБ)** — C1 и C2 реализованы в коде и покрыты
+  тестами (`python -m pytest` — 47 passed): TCP-сервер приёма телеметрии
+  (`hub/`), хранилище PostgreSQL + TimescaleDB (`db/schema.sql`,
+  `hub/storage.py`, флаги `--pg-dsn`/`--pg-apply-schema`), тюнинг и бэкап
+  (`deploy/`). На Pi пока не развёрнуто. Впереди C3 (вычисления),
+  C4 (FastAPI + React), C5 (HDMI-киоск).
 - **Второй узел (T/RH/P)** — планируется: SHT45 + BMP581 на I2C0.
 
 Подробнее — `docs/ROADMAP.md`.

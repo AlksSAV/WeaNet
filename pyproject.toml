@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weanet-hub"
+version = "0.2.0"
+description = "WeaNet hub — приём и хранение телеметрии метеорологических узлов"
+requires-python = ">=3.11"
+# Ядро (этап C1) работает на стандартной библиотеке. Зависимости хранителя
+# и API добавляются поэтапно: C2 — psycopg, C4 — FastAPI/uvicorn.
+dependencies = []
+
+[project.optional-dependencies]
+# Хранилище PostgreSQL + TimescaleDB (этап C2).
+postgres = ["psycopg[binary]>=3.1"]
+
+[tool.setuptools]
+packages = ["hub"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
