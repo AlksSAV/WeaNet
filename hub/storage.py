@@ -11,8 +11,9 @@
 Запись выполняется фоновым потоком: `write()` только кладёт запись в
 очередь и не блокирует asyncio-цикл сервера даже при недоступной БД.
 Поток пишет батчами (не чаще `flush_interval`), при ошибке переподключается
-и повторяет батч; при переполнении очереди (БД лежит долго) новые записи
-отбрасываются со счётчиком `dropped`.
+и повторяет неуспешный батч без потери записей. При переполнении очереди
+новые записи отбрасываются со счётчиком `dropped`. При завершении работы
+принятые из очереди записи сбрасываются в БД до остановки потока.
 """
 
 from __future__ import annotations
@@ -146,6 +147,7 @@ class PostgresSink:
         self._queue: queue.Queue[Any] = queue.Queue(maxsize=max_queue)
         self._conn: Any = None
         self._closed = False
+        self._closing = threading.Event()
 
         # Счётчики для наблюдаемости и тестов.
         self.written = 0      # успешно записанных строк measurements
@@ -187,24 +189,22 @@ class PostgresSink:
         if self._closed:
             return
         self._closed = True
-        # Если очередь полна — освобождаем место (теряем одну запись),
-        # иначе стоп-сигнал не поместится и поток не узнает об остановке.
+        self._closing.set()
+
+        # Сигнал остановки ставится в конец очереди без вытеснения записей:
+        # поток успевает обработать все уже принятые записи до завершения.
         try:
-            self._queue.put_nowait(_STOP)
+            self._queue.put(_STOP, timeout=max(0.0, timeout))
         except queue.Full:
-            try:
-                self._queue.get_nowait()
-            except queue.Empty:
-                pass
-            try:
-                self._queue.put_nowait(_STOP)
-            except queue.Full:
-                pass
+            log.warning("не удалось поставить PostgreSQL-поток на остановку: очередь переполнена")
         self._thread.join(timeout=timeout)
 
     # ---- фоновая запись ----
 
     def _put(self, job: _Job) -> None:
+        if self._closed:
+            self.dropped += 1
+            return
         try:
             self._queue.put_nowait(job)
         except queue.Full:
@@ -237,15 +237,19 @@ class PostgresSink:
 
     def _run(self) -> None:
         try:
+            pending: list[_Job] = []
             while True:
-                item = self._queue.get()
-                if item is _STOP:
-                    break
+                if pending:
+                    batch = pending
+                else:
+                    item = self._queue.get()
+                    if item is _STOP:
+                        break
 
-                batch = [item]
+                    batch = [item]
                 stopping = False
                 deadline = time.monotonic() + self.flush_interval
-                while len(batch) < self.batch_size:
+                while not pending and len(batch) < self.batch_size:
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
                         break
@@ -258,13 +262,23 @@ class PostgresSink:
                         break
                     batch.append(nxt)
 
-                self._write_batch(batch)
+                if not self._write_batch(batch):
+                    pending = batch
+                    self._wait_before_retry()
+                    continue
+                pending = []
+                if self._closing.is_set() and self._queue.empty():
+                    break
                 if stopping:
                     break
         finally:
             self._reset_conn()
 
-    def _write_batch(self, batch: list[_Job]) -> None:
+    def _wait_before_retry(self) -> None:
+        delay = self.retry_delays[0] if self.retry_delays else 1.0
+        time.sleep(delay)
+
+    def _write_batch(self, batch: list[_Job]) -> bool:
         readings = [job for job in batch if job.kind == "reading"]
         offline = [job for job in batch if job.kind == "offline"]
 
@@ -284,7 +298,7 @@ class PostgresSink:
                 conn.commit()
                 self.written += len(readings)
                 self.offline_marks += len(offline)
-                return
+                return True
             except Exception as exc:  # noqa: BLE001 — поток не должен умирать
                 self.last_error = exc
                 log.warning(
@@ -299,10 +313,11 @@ class PostgresSink:
 
         self.failed_batches += 1
         log.error(
-            "батч из %d записей потерян после 3 попыток: %s",
+            "батч из %d записей не записан после 3 попыток; будет удержан и повторён: %s",
             len(batch),
             self.last_error,
         )
+        return False
 
 
 def apply_schema(dsn: str, schema_path: str | Path | None = None) -> None:

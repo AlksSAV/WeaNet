@@ -548,7 +548,7 @@ static void sendTelemetry() {
                    "\"gust\":%.2f,\"min\":%.2f,\"max\":%.2f,\"gdir\":%.0f,"
                    "\"gf\":%.2f,\"calm\":%.0f,\"bft\":%u,\"sig\":%.1f,"
                    "\"sv\":%.2f,\"sv2\":%.2f,\"ssin\":%.6f,\"scos\":%.6f,"
-                   "\"tout\":%lu,\"crc\":%lu,\"n\":%lu,\"t\":%lu}\n",
+                   "\"dir_samples\":%lu,\"tout\":%lu,\"crc\":%lu,\"n\":%lu,\"t\":%lu}\n",
                    NODE_ID,
                    mean,
                    dirAvg,
@@ -565,6 +565,7 @@ static void sendTelemetry() {
                    stats.sumSpeed2,
                    stats.sumSin,
                    stats.sumCos,
+                   (unsigned long)stats.dirSamples,
                    (unsigned long)errTimeouts,
                    (unsigned long)errCrc,
                    (unsigned long)stats.samples,

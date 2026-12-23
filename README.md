@@ -62,7 +62,7 @@ WeaNet/
 │   ├── SMS-64 ... V.03.docx   заводской даташит (EN)
 │   └── _datasheet.txt         извлечённый текст даташита (для поиска)
 ├── hub/                   Python-хаб: TCP-сервер (C1), хранилище PostgreSQL/TimescaleDB (C2)
-│   ├── protocol.py        разбор и валидация line-based JSON
+│   ├── protocol.py        разбор и валидация line-based JSON (лимит 2048 байт)
 │   ├── registry.py        реестр узлов, детект offline
 │   ├── server.py          asyncio TCP-сервер :5000
 │   ├── storage.py         PostgresSink, apply_schema
@@ -74,7 +74,7 @@ WeaNet/
 │   ├── postgresql-weanet.conf   тюнинг PostgreSQL под Pi 4 (2 ГБ)
 │   ├── weanet-backup.sh         pg_dump + ротация
 │   └── weanet-backup.service/.timer   бэкап по расписанию
-├── tests/                 pytest: протокол, реестр, сервер, хранилище (47 тестов)
+├── tests/                 pytest: протокол, реестр, сервер, хранилище (50 тестов)
 ├── pyproject.toml         пакет weanet-hub (extra: postgres)
 ├── firmware/
 │   ├── read-all/          PlatformIO (ESP32-C3): опрос всех регистров
@@ -181,7 +181,7 @@ python -m hub --pg-dsn "..." --pg-apply-schema          # применить db/
   OLED-дисплей, RTC DS3231, CH9120 в режиме TCP Client → хаб.
   На железе не проверена: нет датчика, RS-485-модуля, дисплея и RTC.
 - **Хаб (Raspberry Pi 4, 2 ГБ)** — C1 и C2 реализованы в коде и покрыты
-  тестами (`python -m pytest` — 47 passed): TCP-сервер приёма телеметрии
+  тестами (`python -m pytest` — 50 passed, 1 skipped): TCP-сервер приёма телеметрии
   (`hub/`), хранилище PostgreSQL + TimescaleDB (`db/schema.sql`,
   `hub/storage.py`, флаги `--pg-dsn`/`--pg-apply-schema`), тюнинг и бэкап
   (`deploy/`). На Pi пока не развёрнуто. Впереди C3 (вычисления),
