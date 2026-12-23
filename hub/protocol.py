@@ -32,7 +32,7 @@ FLOAT_FIELDS: dict[str, tuple[str, ...]] = {
     "thp": ("tc", "rh", "p", "tmin", "tmax", "pmin", "pmax", "st", "srh", "sp"),
 }
 INT_FIELDS: dict[str, tuple[str, ...]] = {
-    "wind": ("dir", "gdir", "calm", "bft", "tout", "crc", "n", "t"),
+    "wind": ("dir", "gdir", "calm", "bft", "tout", "crc", "n", "t", "dir_samples"),
     "thp": ("tout", "crc", "n", "t"),
 }
 
@@ -115,7 +115,11 @@ def parse_line(raw: bytes | str) -> Reading:
     text = text.strip()
     if not text:
         raise ProtocolError("пустая строка")
-    if len(text) > MAX_LINE:
+    try:
+        byte_length = len(text.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise ProtocolError(f"не UTF-8: {exc}") from exc
+    if byte_length > MAX_LINE:
         raise ProtocolError(f"строка длиннее {MAX_LINE} байт")
 
     try:

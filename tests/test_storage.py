@@ -75,6 +75,7 @@ def _wind_reading(node_id: str = "wind-01") -> Reading:
                 "max": 4.2,
                 "t": 12345,
                 "n": 10,
+                "dir_samples": 8,
             }
         )
     )
@@ -104,6 +105,7 @@ def test_reading_row_maps_wind_fields() -> None:
     assert data["vmax"] == 4.2  # протокол: max
     assert data["uptime"] == 12345  # протокол: t
     assert data["n"] == 10
+    assert data["dir_samples"] == 8
     assert data["tc"] is None  # thp-поля пустые
     assert data["payload"]["id"] == "wind-01"
 
@@ -229,6 +231,33 @@ def test_sink_retries_after_connect_error() -> None:
     assert sink.last_error is not None
 
 
+def test_sink_keeps_batch_until_database_recovers() -> None:
+    fake = FakeConnection()
+    attempts = {"n": 0}
+
+    def factory() -> FakeConnection:
+        attempts["n"] += 1
+        if attempts["n"] <= 6:
+            raise ConnectionError("db unavailable")
+        return fake
+
+    sink = PostgresSink(
+        "postgresql://unused",
+        flush_interval=0.01,
+        retry_delays=(0.01, 0.01),
+        connect_factory=factory,
+    )
+    try:
+        reading = _wind_reading()
+        sink.write(reading, _state(reading), DT, "192.168.50.11")
+    finally:
+        sink.close(timeout=2.0)
+
+    assert sink.written == 1
+    assert sink.failed_batches >= 1
+    assert sink.last_error is not None
+
+
 def test_sink_drops_when_queue_overflows() -> None:
     gate = threading.Event()
     started = threading.Event()
@@ -262,6 +291,29 @@ def test_sink_drops_when_queue_overflows() -> None:
         sink.close()
 
     assert sink.written >= 1
+
+
+def test_sink_close_flushes_queued_readings() -> None:
+    fake = FakeConnection()
+    sink = PostgresSink(
+        "postgresql://unused",
+        flush_interval=0.01,
+        connect_factory=lambda: fake,
+    )
+
+    reading = _wind_reading()
+    state = _state(reading)
+    for _ in range(3):
+        sink.write(reading, state, DT, "192.168.50.11")
+
+    sink.close(timeout=2.0)
+
+    assert sink.written == 3
+    assert sink.failed_batches == 0
+    assert sink.dropped == 0
+
+    sink.write(reading, state, DT, "192.168.50.11")
+    assert sink.dropped == 1
 
 
 # ---- интеграция с сервером ----

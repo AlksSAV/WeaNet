@@ -55,6 +55,7 @@ def test_wind_full_payload() -> None:
             sv2=58.1,
             ssin=3.21,
             scos=-8.75,
+            dir_samples=8,
             tout=0,
             crc=0,
             n=10,
@@ -63,6 +64,7 @@ def test_wind_full_payload() -> None:
     )
     assert reading.payload["sv"] == 22.5
     assert reading.payload["n"] == 10
+    assert reading.payload["dir_samples"] == 8
 
 
 def test_rejects_invalid_json() -> None:
@@ -152,6 +154,16 @@ def test_rejects_overlong_line() -> None:
         parse_line("x" * (MAX_LINE + 1))
 
 
+def test_rejects_overlong_utf8_line_by_bytes() -> None:
+    with pytest.raises(ProtocolError):
+        parse_line('{"id":"' + ("ж" * 1100) + '"}')
+
+
+def test_rejects_unpaired_utf8_surrogate() -> None:
+    with pytest.raises(ProtocolError):
+        parse_line('{"id":"\\ud800"}')
+
+
 # ---- Строки ровно в том виде, в каком их печатают прошивки узлов ----
 # (snprintf в firmware/rp2040-eth-node и firmware/rp2040-eth-node-thp).
 # Если формат прошивки разъедется с парсером — тест упадёт здесь, а не
@@ -163,7 +175,7 @@ def test_device_line_wind_exact() -> None:
         '{"id":"wind-01","type":"wind","v":2.25,"dir":21,"sd":0.41,'
         '"gust":3.40,"min":0.10,"max":4.20,"gdir":25,"gf":1.51,"calm":10,'
         '"bft":2,"sig":8.5,"sv":22.50,"sv2":58.10,"ssin":3.210000,'
-        '"scos":-8.750000,"tout":0,"crc":0,"n":10,"t":12345}'
+        '"scos":-8.750000,"dir_samples":8,"tout":0,"crc":0,"n":10,"t":12345}'
     )
     reading = parse_line(line)
     assert reading.type == "wind"
@@ -176,7 +188,7 @@ def test_device_line_wind_calm_period() -> None:
         '{"id":"wind-01","type":"wind","v":0.00,"dir":210,"sd":0.00,'
         '"gust":0.00,"min":0.00,"max":0.00,"gdir":0.00,"gf":0.00,"calm":0,'
         '"bft":0,"sig":180.0,"sv":0.00,"sv2":0.00,"ssin":0.000000,'
-        '"scos":0.000000,"tout":30,"crc":0,"n":0,"t":12345}'
+        '"scos":0.000000,"dir_samples":0,"tout":30,"crc":0,"n":0,"t":12345}'
     )
     reading = parse_line(line)
     assert reading.payload["n"] == 0
